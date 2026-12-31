@@ -1,0 +1,23 @@
+name: Sync update
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch update
+        run: |
+          curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors -o update.bin https://pixeltopien-ap-tracker-4mtfyq.freebuff.site/update.bin
+          head -c 4 update.bin | grep -q PTUP
+          test "$(stat -c%s update.bin)" -gt 1000
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.bin
+          git diff --cached --quiet || git commit -m "Update 1.8.0"
+          git push
