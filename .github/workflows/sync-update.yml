@@ -1,0 +1,33 @@
+name: Sync update
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch update from production
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 8 --retry-delay 5 --retry-all-errors "https://pixeltopien-ap-tracker-4mtfyq.freebuff.site/update.bin?v=1.7.6" -o update.bin
+          head -c 4 update.bin | grep -q PTUP
+          ls -l update.bin
+      - name: Commit update
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.bin
+          if git diff --cached --quiet; then
+            echo "update.bin is unchanged"
+          else
+            git commit -m "Update 1.7.6"
+            git push
+          fi
